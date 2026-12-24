@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arabic News Intelligence — Distilled LoRA LLM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">AN</div>
+        <div>
+          <h1>Arabic News Intelligence</h1>
+          <p class="subtitle">Knowledge-Distilled Qwen2.5-1.5B · LoRA (r=64) · LLaMA-Factory</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="model-status-pill" class="status-pill status-idle" title="Model status">
+          <span class="status-dot"></span>
+          <span id="model-status-text">Checking model...</span>
+        </div>
+        <button id="btn-load-model" class="btn btn-secondary btn-sm">Load Model</button>
+        <a href="/docs" target="_blank" class="btn btn-ghost btn-sm">API Docs</a>
+        <a href="https://huggingface.co/AmrHatem22/arabic-news-extract-translate-lora" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+          Hugging Face ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="extract" role="tab" aria-selected="true">
+        <span class="tab-icon">✦</span> Structured Extraction
+      </button>
+      <button class="tab" data-tab="translate" role="tab" aria-selected="false">
+        <span class="tab-icon">⇄</span> News Translation
+      </button>
+      <button class="tab" data-tab="benchmarks" role="tab" aria-selected="false">
+        <span class="tab-icon">◈</span> Model &amp; Benchmarks
+      </button>
+    </nav>
+
+    <!-- TAB 1: STRUCTURED EXTRACTION -->
+    <section id="tab-extract" class="tab-panel active">
+      <div class="workspace-grid">
+        <!-- Input Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Arabic News Input</h2>
+              <p class="muted">Paste an Arabic news article or pick a curated sample below.</p>
+            </div>
+            <button id="btn-clear-extract" class="btn btn-ghost btn-xs">Clear</button>
+          </div>
+
+          <div class="samples-bar">
+            <span class="samples-label">Try a sample:</span>
+            <div id="extract-samples" class="sample-chips"></div>
+          </div>
+
+          <textarea
+            id="extract-input"
+            class="arabic-textarea"
+            dir="rtl"
+            rows="11"
+            placeholder="الصق نص الخبر العربي هنا..."
+          ></textarea>
+
+          <div class="card-footer">
+            <span class="hint">Output: SEO Title, Category, Summary, Keywords &amp; Named Entities (JSON)</span>
+            <button id="btn-run-extract" class="btn btn-primary">
+              <span class="btn-label">Extract Details</span>
+              <span class="spinner hidden"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Output Card -->
+        <div class="card output-card">
+          <div class="card-header">
+            <h2>Extracted Intelligence</h2>
+            <div class="output-actions">
+              <button id="btn-toggle-extract-json" class="btn btn-ghost btn-xs hidden">Raw JSON</button>
+              <button id="btn-copy-extract" class="btn btn-ghost btn-xs hidden">Copy JSON</button>
+            </div>
+          </div>
+
+          <div id="extract-empty" class="empty-state">
+            <div class="empty-icon">✦</div>
+            <p>Select a sample article and click <strong>Extract Details</strong> to see structured NLP output from the fine-tuned LoRA model.</p>
+          </div>
+
+          <div id="extract-loading" class="loading-state hidden">
+            <div class="pulse-loader"></div>
+            <p id="extract-loading-text">Generating structured JSON with Qwen2.5-1.5B + LoRA...</p>
+          </div>
+
+          <div id="extract-error" class="alert alert-error hidden"></div>
+
+          <div id="extract-result" class="result-body hidden">
+            <div class="result-top-row">
+              <span id="res-category" class="category-badge"></span>
+              <div id="extract-telemetry" class="telemetry-strip"></div>
+            </div>
+
+            <div class="result-block">
+              <label>SEO Title</label>
+              <h3 id="res-title" class="arabic-text title-output" dir="rtl"></h3>
+            </div>
+
+            <div class="result-block">
+              <label>Key Summary Points</label>
+              <ul id="res-summary" class="summary-list arabic-text" dir="rtl"></ul>
+            </div>
+
+            <div class="result-block">
+              <label>Named Entities</label>
+              <div id="res-entities" class="entities-grid" dir="rtl"></div>
+            </div>
+
+            <div class="result-block">
+              <label>Keywords</label>
+              <div id="res-keywords" class="keywords-list" dir="rtl"></div>
+            </div>
+
+            <pre id="extract-raw-json" class="json-viewer hidden"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NEWS TRANSLATION -->
+    <section id="tab-translate" class="tab-panel">
+      <div class="workspace-grid">
+        <!-- Input Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Arabic News Source</h2>
+              <p class="muted">Translate Arabic news into idiomatic, structured news prose.</p>
+            </div>
+            <button id="btn-clear-translate" class="btn btn-ghost btn-xs">Clear</button>
+          </div>
+
+          <div class="samples-bar">
+            <span class="samples-label">Try a sample:</span>
+            <div id="translate-samples" class="sample-chips"></div>
+          </div>
+
+          <textarea
+            id="translate-input"
+            class="arabic-textarea"
+            dir="rtl"
+            rows="10"
+            placeholder="الصق نص الخبر العربي المراد ترجمته هنا..."
+          ></textarea>
+
+          <div class="card-footer">
+            <div class="lang-select-wrap">
+              <label for="target-lang">Target Language:</label>
+              <select id="target-lang" class="select-input">
+                <option value="English" selected>English (Distilled Primary)</option>
+                <option value="French">French</option>
+                <option value="German">German</option>
+                <option value="Spanish">Spanish</option>
+              </select>
+            </div>
+
+            <button id="btn-run-translate" class="btn btn-primary">
+              <span class="btn-label">Translate Story</span>
+              <span class="spinner hidden"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Output Card -->
+        <div class="card output-card">
+          <div class="card-header">
+            <h2>Translated Article</h2>
+            <div class="output-actions">
+              <button id="btn-toggle-translate-json" class="btn btn-ghost btn-xs hidden">Raw JSON</button>
+              <button id="btn-copy-translate" class="btn btn-ghost btn-xs hidden">Copy Text</button>
+            </div>
+          </div>
+
+          <div id="translate-empty" class="empty-state">
+            <div class="empty-icon">⇄</div>
+            <p>Choose an Arabic article and click <strong>Translate Story</strong> to generate a structured JSON translation.</p>
+          </div>
+
+          <div id="translate-loading" class="loading-state hidden">
+            <div class="pulse-loader"></div>
+            <p id="translate-loading-text">Translating with Qwen2.5-1.5B + LoRA...</p>
+          </div>
+
+          <div id="translate-error" class="alert alert-error hidden"></div>
+
+          <div id="translate-result" class="result-body hidden">
+            <div class="result-top-row">
+              <span id="res-target-lang" class="category-badge">English</span>
+              <div id="translate-telemetry" class="telemetry-strip"></div>
+            </div>
+
+            <div class="result-block">
+              <label>Translated Headline</label>
+              <h3 id="res-trans-title" class="title-output"></h3>
+            </div>
+
+            <div class="result-block">
+              <label>Translated Content</label>
+              <div id="res-trans-content" class="translated-content"></div>
+            </div>
+
+            <pre id="translate-raw-json" class="json-viewer hidden"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL & BENCHMARKS SHOWCASE -->
+    <section id="tab-benchmarks" class="tab-panel">
+      <!-- Architecture Pipeline -->
+      <div class="card pipeline-card">
+        <h2>Knowledge Distillation &amp; Fine-Tuning Architecture</h2>
+        <p class="muted">End-to-end pipeline from 27B teacher distillation to lightweight 1.5B LoRA production serving.</p>
+        <div class="pipeline-steps">
+          <div class="pipe-step">
+            <span class="pipe-num">01</span>
+            <h4>Teacher Distillation</h4>
+            <p><code>qwen/qwen3.8-27b</code> via Groq generated structured JSON labels for Arabic news extraction &amp; translation.</p>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <span class="pipe-num">02</span>
+            <h4>SFT Dataset</h4>
+            <p>2,700+ curated training samples formatted with strict Pydantic JSON schemas for LLaMA-Factory.</p>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <span class="pipe-num">03</span>
+            <h4>LoRA Fine-Tuning</h4>
+            <p><code>Qwen2.5-1.5B-Instruct</code> fine-tuned with LoRA <code>r=64, α=128</code> across all linear layers (3 epochs).</p>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <span class="pipe-num">04</span>
+            <h4>Serving &amp; Load Test</h4>
+            <p>Served via FastAPI / vLLM and load-tested with Locust (20 concurrent users, 0% failure rate).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div id="kpi-grid" class="kpi-grid"></div>
+
+      <!-- Training Plots -->
+      <div class="plots-grid">
+        <div class="card plot-card">
+          <div class="card-header">
+            <h3>Training Loss Curve</h3>
+            <span class="badge-subtle">Final: 0.1166</span>
+          </div>
+          <img id="img-train-loss" src="/assets/training_loss.png" alt="Training Loss Curve" class="plot-img" />
+        </div>
+        <div class="card plot-card">
+          <div class="card-header">
+            <h3>Validation Eval Loss</h3>
+            <span class="badge-subtle">Best: 0.3432</span>
+          </div>
+          <img id="img-eval-loss" src="/assets/training_eval_loss.png" alt="Validation Loss Curve" class="plot-img" />
+        </div>
+      </div>
+
+      <!-- Load Testing Card -->
+      <div class="card locust-card">
+        <div class="card-header">
+          <div>
+            <h3>vLLM + Locust Load Testing Benchmark</h3>
+            <p class="muted">Stress-tested under 20 concurrent Arabic completion users for 60 seconds.</p>
+          </div>
+          <a id="btn-locust-report" href="/assets/locust_results.html" target="_blank" class="btn btn-secondary btn-sm">
+            Open Full Locust Report ↗
+          </a>
+        </div>
+        <div id="locust-stats-grid" class="locust-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Built with FastAPI · Transformers · PEFT · LLaMA-Factory</span>
+      <span>Adapter: <a href="https://huggingface.co/AmrHatem22/arabic-news-extract-translate-lora" target="_blank" rel="noopener">AmrHatem22/arabic-news-extract-translate-lora</a></span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

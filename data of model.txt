@@ -1,0 +1,2 @@
+link of model
+https://huggingface.co/AmrHatem22/arabic-news-extract-translate-lora

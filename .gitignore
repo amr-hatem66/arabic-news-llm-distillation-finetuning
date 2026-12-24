@@ -1,0 +1,33 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables & secrets
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Logs & temporary outputs
+*.log
+vllm_tokens.txt
+
+# Large model weights & checkpoints (hosted on Hugging Face Hub)
+**/checkpoint-*/
+*.safetensors
+*.bin
+*.pt
+*.pth
+new-finetune-amrr-last/tokenizer.json
+new-finetune-amrr-last/trainer_state.json
+new-finetune-amrr-last/trainer_log.jsonl
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
